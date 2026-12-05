@@ -20,6 +20,22 @@ z = f * 1.22 / (v - v_horizon), horizon estimated per clip), and use learned dep
 off-road objects. Then rerun `drive.py`, `render.py`, update README and the live viewer
 (the "2.8x scale correction" stat must be rewritten: it describes the bug).
 
+## Progress in the 20-minute session (14:50-15:10)
+- Done, tested (9 tests pass): `horizon_row` (horizon from far road rows only) and `ipm_points` (flat-ground lifting)
+  in `scene3d.py`; `analyse` now uses them for road/lanes and depth only off-road; no global rescale.
+  `drive.py` uses one horizon per clip. Lane markings now found in 4-19% of frames (was under 6%).
+- Steering correlation on the 3 night clips, same-time r:
+  | method | hwy0 | hwy1 | hwy2 |
+  | old (global rescale + pursuit) | 0.29 | 0.56 | 0.06 |
+  | IPM + pursuit at 20 m | 0.48 | -0.08 | 0.33 |
+  | IPM + road-shape curvature (current `curvature`) | 0.06 | 0.53 | -0.31 |
+  Neither geometric method is consistent; 3 clips are too few to choose. Do not pick by best number.
+  The learned planner, evaluated on many held-out segments, is the real answer. `pursuit_curvature`
+  is still returned by `analyse` for comparison.
+- Not yet done: render.py / bench.py rerun, README + live page update (the "2.8x" stat is wrong).
+- Download: `fetch_comma2k19.py --segments 200` was running into ../ml-data/comma2k19/train; rerun the same
+  command to continue (it skips finished segments).
+
 ## Next steps, in order
 1. IPM geometry fix in `scene3d.py` + test; rerun drive/render; push to main; update live page.
 2. `python fetch_comma2k19.py --segments 200` (tested on 1 segment: 7 s, 600 frames, positions/orientations present).

@@ -61,3 +61,45 @@ def test_to_ground_frame_keeps_forward_distance():
     p = np.array([[1.0, 1.22, 10.0]])
     g = to_ground_frame(p, n)
     assert np.allclose(g[0, 1], 10.0) and np.allclose(abs(g[0, 0]), 1.0) and np.allclose(abs(g[0, 2]), 1.22)
+
+
+def test_horizon_and_ipm_recover_flat_road():
+    """Flat-ground lifting (inverse perspective mapping): the horizon row comes out of depth on far
+    road pixels, and every road pixel then gets its exact distance from camera height alone."""
+    from scene3d import horizon_row, ipm_points
+    z = synthetic_road(1.22)
+    seg = np.where(z > 0, 0, 2)                                           # road below the horizon
+    f, cx, cy = intrinsics(512, 384)
+    vh = horizon_row(seg, z)
+    assert abs(vh - cy) < 0.5
+    g, labels = ipm_points(seg, vh, max_dist=60)
+    assert (labels == 0).all() and g[:, 1].max() > 40                      # well past the 20 m lookahead
+    v = (f * 1.22 / g[:, 1] + vh)                                          # invert: row of each point
+    assert np.allclose(v, np.round(v), atol=1e-3)
+
+
+def test_wrong_near_depth_does_not_shrink_the_road():
+    """Regression: depth 3x too large near the car (night glare) used to drag a global rescale that
+    pulled the whole road within ~6 m. The horizon uses only 10-40 m road pixels, so it stays right."""
+    from scene3d import horizon_row
+    z = synthetic_road(1.22)
+    near = z < 8
+    z[near & (z > 0)] *= 3.0
+    seg = np.where(z > 0, 0, 2)
+    _, _, cy = intrinsics(512, 384)
+    assert abs(horizon_row(seg, z) - cy) < 1.0
+
+
+def test_path_curvature_ignores_lateral_offset():
+    """Road centre x(z) = a + c z^2 has curvature 2c near the car. A constant sideways offset (the road
+    median sitting over in a neighbouring lane) must not change the estimate at all."""
+    from scene3d import path_curvature
+    rng = np.random.default_rng(0)
+    z = rng.uniform(6, 40, 6000)
+    lab = np.zeros(len(z), int)
+    clean = 0.002 * z ** 2
+    assert abs(path_curvature(np.stack([clean, z, 0 * z], 1), lab) - 0.004) < 1e-4
+    noisy = clean + rng.uniform(-6, 6, len(z))                              # 12 m wide road
+    k0 = path_curvature(np.stack([noisy, z, 0 * z], 1), lab)
+    k1 = path_curvature(np.stack([noisy + 3.7, z, 0 * z], 1), lab)
+    assert abs(k0 - k1) < 1e-9 and k0 > 0                                  # same bend, right turn
