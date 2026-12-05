@@ -103,3 +103,16 @@ def test_path_curvature_ignores_lateral_offset():
     k0 = path_curvature(np.stack([noisy, z, 0 * z], 1), lab)
     k1 = path_curvature(np.stack([noisy + 3.7, z, 0 * z], 1), lab)
     assert abs(k0 - k1) < 1e-9 and k0 > 0                                  # same bend, right turn
+
+
+def test_future_path_in_car_frame():
+    """A car heading along ECEF +y at 20 m/s, device x (forward) rotated onto +y: 2 s later it is
+    40 m ahead and 0 m to the side, whatever its absolute position."""
+    from paths import future_paths
+    t = np.arange(0, 12, 0.05)
+    pos = np.stack([np.full_like(t, 4e6), 20 * t + 1e5, np.full_like(t, 3e6)], 1)
+    yaw = np.pi / 2                                                         # rotate device x onto ECEF +y
+    q = np.tile([np.cos(yaw / 2), 0, 0, np.sin(yaw / 2)], (len(t), 1))
+    p = future_paths(t, pos, q, horizons=(2.0,))
+    assert np.allclose(p[0, 0], [40.0, 0.0], atol=1e-6)
+    assert np.isnan(p[-1, 0, 0])                                            # runs past the end of the log

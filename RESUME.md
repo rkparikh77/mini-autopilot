@@ -36,6 +36,8 @@ off-road objects. Then rerun `drive.py`, `render.py`, update README and the live
 - Download: `fetch_comma2k19.py --segments 200` was running into ../ml-data/comma2k19/train; rerun the same
   command to continue (it skips finished segments).
 
+- Done: `paths.py` (future path in the car frame from ECEF pose; test + checked on real logs: 1 s ahead = 27.1 m at 26.9 m/s).
+
 ## Next steps, in order
 1. IPM geometry fix in `scene3d.py` + test; rerun drive/render; push to main; update live page.
 2. `python fetch_comma2k19.py --segments 200` (tested on 1 segment: 7 s, 600 frames, positions/orientations present).
