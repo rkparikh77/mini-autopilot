@@ -1,0 +1,6 @@
+data/
+ckpt/
+*.log
+__pycache__/
+.pytest_cache/
+results/*.npz

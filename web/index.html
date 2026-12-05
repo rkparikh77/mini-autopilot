@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mini Autopilot — one camera to a 3D road scene</title>
+<meta name="description" content="A road-scene segmentation model plus metric monocular depth turns a single dashcam frame into a labelled 3D point cloud, a bird's-eye map and a steering command.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
+<style>
+  :root { --bg: #05070a; --panel: #0c1117; --ink: #e8eef5; --dim: #7d8a99; --line: #1a2430; --amber: #ffb020; --cyan: #3ad6ff;
+          --display: "Chakra Petch", sans-serif; --body: "IBM Plex Sans", sans-serif; --mono: "IBM Plex Mono", monospace; }
+  * { box-sizing: border-box; }
+  body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.6 var(--body); }
+  main { max-width: 1180px; margin: 0 auto; padding: 32px 16px 80px; }
+  .kick { font: 500 11px var(--mono); letter-spacing: .16em; text-transform: uppercase; color: var(--amber); }
+  h1 { font: 700 clamp(38px, 7.5vw, 84px)/.95 var(--display); text-transform: uppercase; letter-spacing: .01em; margin: 10px 0 12px; }
+  h1 span { color: var(--amber); }
+  .lede { color: var(--dim); max-width: 66ch; margin: 0 0 22px; font-size: 16px; }
+  .lede b { color: var(--ink); font-weight: 500; }
+  .tabs { display: flex; gap: 6px; flex-wrap: wrap; margin-bottom: 12px; }
+  .tabs button { font: 500 12px var(--mono); color: var(--dim); background: var(--panel); border: 1px solid var(--line); padding: 9px 12px; cursor: pointer; min-height: 40px; }
+  .tabs button[aria-pressed="true"] { color: #000; background: var(--amber); border-color: var(--amber); }
+  button:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+  .hud { display: grid; grid-template-columns: minmax(0, 1fr) 320px; gap: 12px; }
+  @media (max-width: 880px) { .hud { grid-template-columns: 1fr; } }
+  .view { position: relative; border: 1px solid var(--line); background: radial-gradient(ellipse at 50% 120%, #10202c, var(--bg) 70%); aspect-ratio: 16 / 10; overflow: hidden; }
+  .view canvas { display: block; width: 100%; height: 100%; touch-action: none; }
+  .corner { position: absolute; font: 500 11px var(--mono); color: var(--dim); letter-spacing: .08em; pointer-events: none; }
+  .corner.tl { top: 10px; left: 12px; } .corner.br { bottom: 10px; right: 12px; text-align: right; }
+  .side { display: grid; gap: 12px; align-content: start; }
+  .card { background: var(--panel); border: 1px solid var(--line); padding: 14px; }
+  .card h2 { font: 700 13px var(--display); text-transform: uppercase; letter-spacing: .12em; margin: 0 0 10px; color: var(--dim); }
+  .card img { width: 100%; display: block; }
+  .readout { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+  .readout div b { display: block; font: 700 24px/1.1 var(--display); color: var(--ink); }
+  .readout div span { font: 11px var(--mono); color: var(--dim); }
+  .legend { display: grid; gap: 4px; font: 12px var(--mono); }
+  .legend i { display: inline-block; width: 10px; height: 10px; margin-right: 8px; vertical-align: -1px; }
+  .switch { display: flex; gap: 6px; margin-top: 10px; }
+  .switch button { flex: 1; font: 500 11px var(--mono); background: transparent; color: var(--dim); border: 1px solid var(--line); padding: 8px; cursor: pointer; min-height: 36px; }
+  .switch button[aria-pressed="true"] { color: var(--cyan); border-color: var(--cyan); }
+  section { margin-top: 40px; }
+  section h3 { font: 700 26px var(--display); text-transform: uppercase; margin: 0 0 8px; }
+  video { width: 100%; border: 1px solid var(--line); display: block; background: #000; }
+  .stats { display: grid; grid-template-columns: repeat(4, 1fr); gap: 1px; background: var(--line); border: 1px solid var(--line); margin-top: 14px; }
+  @media (max-width: 880px) { .stats { grid-template-columns: repeat(2, 1fr); } }
+  .stats div { background: var(--panel); padding: 14px; }
+  .stats b { display: block; font: 700 30px/1 var(--display); color: var(--amber); }
+  .stats span { font: 11px var(--mono); color: var(--dim); }
+  p.note { color: var(--dim); max-width: 74ch; font-size: 14px; }
+  a { color: var(--cyan); }
+</style>
+<script type="importmap">
+{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.170.0/build/three.module.js",
+               "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.170.0/examples/jsm/" } }
+</script>
+</head>
+<body>
+<main>
+  <div class="kick">Segmentation · metric depth · bird's-eye view · pure pursuit</div>
+  <h1>One camera.<br><span>A 3D road.</span></h1>
+  <p class="lede">Each scene below comes from <b>a single dashcam frame</b>. A segmentation model labels every pixel as road, lane line, car or other; a depth model estimates how far away each pixel is; and the known camera geometry lifts them into a labelled 3D point cloud. Drag to orbit, scroll to zoom.</p>
+
+  <div class="tabs" id="tabs" role="group" aria-label="Scene"></div>
+  <div class="hud">
+    <div class="view" id="view">
+      <div class="corner tl" id="sceneName">loading…</div>
+      <div class="corner br">drag · orbit &nbsp; scroll · zoom &nbsp; right-drag · pan</div>
+    </div>
+    <div class="side">
+      <div class="card"><h2>The input frame</h2><img id="frame" alt="Dashcam frame with segmentation overlay"></div>
+      <div class="card"><h2>Readout</h2>
+        <div class="readout">
+          <div><b id="pts">—</b><span>3D points</span></div>
+          <div><b id="height">—</b><span>raw camera height (true ≈ 1.2 m)</span></div>
+          <div><b id="scale">—</b><span>depth scale correction</span></div>
+          <div><b id="lane">—</b><span>lane centre offset at 20 m</span></div>
+        </div>
+        <div class="switch"><button id="cClass" aria-pressed="true">Classes</button><button id="cRgb" aria-pressed="false">Camera colour</button></div>
+      </div>
+      <div class="card"><h2>Classes</h2><div class="legend">
+        <span><i style="background:#ff4040"></i>lane markings</span>
+        <span><i style="background:#8a6060"></i>road</span>
+        <span><i style="background:#00e67a"></i>vehicles and people</span>
+        <span><i style="background:#9a9a80"></i>everything else</span></div></div>
+    </div>
+  </div>
+
+  <section>
+    <h3>On real highway video</h3>
+    <p class="note">One minute of I-280 at night, never seen in training. Left: the camera with the model's labels. Right: the bird's-eye map, 40 m ahead. Bottom: the steering angle the car's CAN bus recorded (white) against the curvature the pipeline predicts from the image alone (green).</p>
+    <video id="drive" src="drive_hwy1.mp4" controls muted loop playsinline preload="metadata"></video>
+    <div class="stats">
+      <div><b>88.2%</b><span>mean IoU, comma10k validation</span></div>
+      <div><b>278</b><span>frames/s, segmentation on a laptop (Core ML)</span></div>
+      <div><b>2.8x</b><span>depth-model scale error, found by fitting the road plane (camera at 3.44 m, really 1.22 m) and corrected</span></div>
+      <div><b>r = 0.58</b><span>correlation with the real steering wheel (best clip)</span></div>
+    </div>
+    <p class="note">The depth model came out about 2.8 times too far on this camera; fitting a plane to the road and assuming the camera sits 1.22 m above it fixes the scale, and lane widths then measure 3.70 m. Research demo only: nothing here drives a car. <a href="https://github.com/rkparikh77/mini-autopilot">Code, training and evaluation on GitHub</a> · <a href="/">Rahil Parikh</a></p>
+  </section>
+</main>
+
+<script type="module">
+import * as THREE from "three";
+import { OrbitControls } from "three/addons/controls/OrbitControls.js";
+const $ = id => document.getElementById(id);
+const CLASS_COL = [[0.54, 0.38, 0.38], [1, 0.25, 0.25], [0.6, 0.6, 0.5], [0, 0.9, 0.48], [0, 0, 0]];
+const view = $("view");
+const renderer = new THREE.WebGLRenderer({ antialias: true, alpha: true });
+renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+view.prepend(renderer.domElement);
+const scene = new THREE.Scene();
+const camera = new THREE.PerspectiveCamera(55, 1.6, 0.1, 400);
+camera.position.set(-9, 7, -7);
+const controls = new OrbitControls(camera, renderer.domElement);
+controls.target.set(0, 0, 14);
+controls.enableDamping = true;
+const grid = new THREE.GridHelper(80, 40, 0x1f3242, 0x111c26);
+grid.position.set(0, -1.22, 30);
+scene.add(grid);
+const ego = new THREE.Mesh(new THREE.BoxGeometry(1.8, 1.4, 4.4), new THREE.MeshBasicMaterial({ color: 0xffb020, wireframe: true }));
+ego.position.set(0, -0.5, -2.6);
+scene.add(ego);
+let cloud = null, data = null, colorMode = "class";
+
+function resize() { const w = view.clientWidth, h = view.clientHeight; renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix(); }
+addEventListener("resize", resize); resize();
+(function loop() { controls.update(); renderer.render(scene, camera); requestAnimationFrame(loop); })();
+
+function applyColors() {
+  if (!cloud) return;
+  const n = data.n, col = new Float32Array(n * 3);
+  for (let i = 0; i < n; i++) {
+    const c = colorMode === "class" ? CLASS_COL[data.lab[i]] : [data.rgb[3 * i] / 255, data.rgb[3 * i + 1] / 255, data.rgb[3 * i + 2] / 255];
+    col.set(c, 3 * i);
+  }
+  cloud.geometry.setAttribute("color", new THREE.BufferAttribute(col, 3));
+}
+
+async function show(meta) {
+  $("sceneName").textContent = meta.name.replace("_t24", " · t = 24 s").replace("hwy", "highway clip ").replace("comma10k_", "comma10k #");
+  $("frame").src = `scenes/${meta.name}.jpg`;
+  $("pts").textContent = meta.points.toLocaleString();
+  $("height").textContent = meta.camera_height_raw.toFixed(2) + " m";
+  $("scale").textContent = "×" + meta.scale.toFixed(2);
+  $("lane").textContent = meta.lane_source === "none" ? "—" : (meta.lane_offset >= 0 ? "+" : "") + meta.lane_offset.toFixed(2) + " m";
+  const buf = await (await fetch(`scenes/${meta.name}.bin`)).arrayBuffer(), n = meta.points;
+  data = { n, xyz: new Float32Array(buf, 0, n * 3), rgb: new Uint8Array(buf, n * 12, n * 3), lab: new Uint8Array(buf, n * 15, n) };
+  if (cloud) { scene.remove(cloud); cloud.geometry.dispose(); }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute("position", new THREE.BufferAttribute(data.xyz, 3));
+  cloud = new THREE.Points(g, new THREE.PointsMaterial({ size: 2, sizeAttenuation: false, vertexColors: true }));
+  scene.add(cloud);
+  applyColors();
+}
+
+for (const [id, mode] of [["cClass", "class"], ["cRgb", "rgb"]]) $(id).addEventListener("click", () => {
+  colorMode = mode; $("cClass").setAttribute("aria-pressed", mode === "class"); $("cRgb").setAttribute("aria-pressed", mode === "rgb"); applyColors();
+});
+
+const scenes = await (await fetch("scenes.json")).json();
+scenes.forEach((m, i) => {
+  const b = document.createElement("button");
+  b.textContent = m.name.startsWith("hwy") ? `highway ${+m.name[3] + 1}` : `comma10k ${m.name.split("_")[1]}`;
+  b.setAttribute("aria-pressed", i === 0);
+  b.addEventListener("click", () => { [...$("tabs").children].forEach(x => x.setAttribute("aria-pressed", x === b)); show(m); });
+  $("tabs").appendChild(b);
+});
+show(scenes[0]);
+</script>
+</body>
+</html>

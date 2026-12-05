@@ -1,0 +1,50 @@
+[
+ {
+  "name": "hwy0_t24",
+  "points": 35630,
+  "camera_height_raw": 3.44,
+  "scale": 0.355,
+  "lane_offset": 1.65,
+  "lane_source": "road"
+ },
+ {
+  "name": "hwy1_t24",
+  "points": 36457,
+  "camera_height_raw": 3.55,
+  "scale": 0.343,
+  "lane_offset": 0.0,
+  "lane_source": "none"
+ },
+ {
+  "name": "hwy2_t24",
+  "points": 28375,
+  "camera_height_raw": 3.47,
+  "scale": 0.351,
+  "lane_offset": -3.9,
+  "lane_source": "road"
+ },
+ {
+  "name": "comma10k_510",
+  "points": 26161,
+  "camera_height_raw": 3.34,
+  "scale": 0.365,
+  "lane_offset": 0.34,
+  "lane_source": "lanes"
+ },
+ {
+  "name": "comma10k_1381",
+  "points": 28916,
+  "camera_height_raw": 3.68,
+  "scale": 0.331,
+  "lane_offset": -1.92,
+  "lane_source": "road"
+ },
+ {
+  "name": "comma10k_3005",
+  "points": 35872,
+  "camera_height_raw": 3.66,
+  "scale": 0.333,
+  "lane_offset": 1.15,
+  "lane_source": "road"
+ }
+]

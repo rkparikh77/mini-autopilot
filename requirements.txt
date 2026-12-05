@@ -1,0 +1,9 @@
+torch
+segmentation-models-pytorch
+transformers
+numpy
+pillow
+matplotlib
+onnx
+onnxruntime
+pytest

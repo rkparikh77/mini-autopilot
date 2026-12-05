@@ -1,0 +1,34 @@
+{
+  "segmentation": [
+    {
+      "encoder": "resnet34",
+      "runtime": "PyTorch, Apple GPU, fp32",
+      "fps": 70.70487754087553,
+      "miou": 0.8926517367362976
+    },
+    {
+      "encoder": "resnet34",
+      "runtime": "PyTorch, Apple GPU, fp16",
+      "fps": 88.6812706554656,
+      "miou": 0.8926731944084167
+    },
+    {
+      "encoder": "resnet34",
+      "runtime": "ONNX Runtime, CPU",
+      "fps": 26.091559412667856,
+      "miou": 0.8926517367362976
+    },
+    {
+      "encoder": "resnet34",
+      "runtime": "ONNX Runtime, Core ML",
+      "fps": 277.6850553809804,
+      "miou": 0.8926738500595093
+    }
+  ],
+  "pipeline": {
+    "pipeline": "segmentation (resnet34) + metric depth + ground plane + BEV + steering, Apple GPU",
+    "fps": 11.113593748106384,
+    "depth_only_fps": 34.82660800559867
+  },
+  "device": "mps"
+}

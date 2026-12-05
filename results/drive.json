@@ -1,0 +1,47 @@
+[
+  {
+    "segment": "hwy0",
+    "frames": 300,
+    "mean_speed_mps": 28.077911005293462,
+    "steer_range_deg": [
+      -31.180673411458727,
+      16.569772013688254
+    ],
+    "corr_same_time": 0.2877436529880892,
+    "corr_best": 0.31660226381944107,
+    "best_lag_s": 1.4,
+    "gain_deg_per_inv_m": 1441.7681364621892,
+    "raw_camera_height_median": 3.3231783314809,
+    "lane_markings_found": 0.016666666666666666
+  },
+  {
+    "segment": "hwy1",
+    "frames": 301,
+    "mean_speed_mps": 27.746875331851516,
+    "steer_range_deg": [
+      -24.1,
+      11.6
+    ],
+    "corr_same_time": 0.5631406365214173,
+    "corr_best": 0.5814142595924807,
+    "best_lag_s": 0.6,
+    "gain_deg_per_inv_m": 1082.089871737906,
+    "raw_camera_height_median": 3.4502773901879,
+    "lane_markings_found": 0.006644518272425249
+  },
+  {
+    "segment": "hwy2",
+    "frames": 301,
+    "mean_speed_mps": 23.425902621094764,
+    "steer_range_deg": [
+      -21.3,
+      8.6
+    ],
+    "corr_same_time": 0.06362991588599227,
+    "corr_best": 0.06362991588599227,
+    "best_lag_s": 0.0,
+    "gain_deg_per_inv_m": 62.71865344031563,
+    "raw_camera_height_median": 3.4434512854971735,
+    "lane_markings_found": 0.05647840531561462
+  }
+]
