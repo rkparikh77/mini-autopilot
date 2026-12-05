@@ -33,8 +33,7 @@ off-road objects. Then rerun `drive.py`, `render.py`, update README and the live
   The learned planner, evaluated on many held-out segments, is the real answer. `pursuit_curvature`
   is still returned by `analyse` for comparison.
 - Not yet done: render.py / bench.py rerun, README + live page update (the "2.8x" stat is wrong).
-- Download: `fetch_comma2k19.py --segments 200` was running into ../ml-data/comma2k19/train; rerun the same
-  command to continue (it skips finished segments).
+- Download: COMPLETE. 200 segments (6.5 GB, 160x120 frames at 10 fps + pose + CAN) in ../ml-data/comma2k19/train, spread over all 10 chunks.
 
 - Done: `paths.py` (future path in the car frame from ECEF pose; test + checked on real logs: 1 s ahead = 27.1 m at 26.9 m/s).
 
