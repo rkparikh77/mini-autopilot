@@ -3,8 +3,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Mini Autopilot — one camera to a 3D road scene</title>
-<meta name="description" content="A road-scene segmentation model plus metric monocular depth turns a single dashcam frame into a labelled 3D point cloud, a bird's-eye map and a steering command.">
+<title>Mini Autopilot — one camera, an end-to-end planner and a learned world model</title>
+<meta name="description" content="A camera-only driving stack: road segmentation and 3D lifting, an end-to-end planner that predicts the next 10 seconds of driving from video, and an action-conditioned world model that dreams the road ahead.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Chakra+Petch:wght@500;700&family=IBM+Plex+Sans:wght@400;500&family=IBM+Plex+Mono:wght@400;500&display=swap" rel="stylesheet">
@@ -59,7 +59,7 @@
 </head>
 <body>
 <main>
-  <div class="kick">Segmentation · metric depth · bird's-eye view · pure pursuit</div>
+  <div class="kick">Segmentation · 3D lifting · end-to-end planner · learned world model</div>
   <h1>One camera.<br><span>A 3D road.</span></h1>
   <p class="lede">Each scene below comes from <b>a single dashcam frame</b>. A segmentation model labels every pixel as road, lane line, car or other; a depth model estimates how far away each pixel is; and the known camera geometry lifts them into a labelled 3D point cloud. Drag to orbit, scroll to zoom.</p>
 
@@ -75,7 +75,7 @@
         <div class="readout">
           <div><b id="pts">—</b><span>3D points</span></div>
           <div><b id="height">—</b><span>raw camera height (true ≈ 1.2 m)</span></div>
-          <div><b id="scale">—</b><span>depth scale correction</span></div>
+          <div><b id="scale">—</b><span>horizon row (px), for flat-road geometry</span></div>
           <div><b id="lane">—</b><span>lane centre offset at 20 m</span></div>
         </div>
         <div class="switch"><button id="cClass" aria-pressed="true">Classes</button><button id="cRgb" aria-pressed="false">Camera colour</button></div>
@@ -89,16 +89,42 @@
   </div>
 
   <section>
-    <h3>On real highway video</h3>
-    <p class="note">One minute of I-280 at night, never seen in training. Left: the camera with the model's labels. Right: the bird's-eye map, 40 m ahead. Bottom: the steering angle the car's CAN bus recorded (white) against the curvature the pipeline predicts from the image alone (green).</p>
+    <h3>End-to-end planner</h3>
+    <p class="note">Two camera frames and the car's speed go in; five candidate paths for the next 10 seconds come out, each with a confidence. No lane detector, no depth, no rules: it learned from 3.3 hours of real highway driving where the car actually went. The green line is its most confident path on a night drive it never saw.</p>
+    <video src="planner_hwy1.mp4" controls muted loop playsinline preload="metadata"></video>
+    <div class="stats">
+      <div><b>0.84</b><span>correlation with the real steering wheel, median over 24 held-out clips from 15 unseen drives</span></div>
+      <div><b>0.38 m</b><span>sideways error 2 s ahead (driving straight: 1.62 m)</span></div>
+      <div><b>1.15 m</b><span>sideways error 4 s ahead (driving straight: 4.24 m)</span></div>
+      <div><b>0.94</b><span>on this night clip; the hand-built pipeline below scored 0.56</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h3>A learned world model</h3>
+    <p class="note">A driving simulator learned from video. Given 0.8 s of past frames and how the car will move next, it generates the next frame, then feeds its own output back in to dream the road ahead. Frames are compressed 58x by a small autoencoder; a U-Net trained with flow matching does the rest, the idea behind the learned world simulator Tesla has described publicly, at laptop scale.</p>
+    <div class="card"><h2>Same start, three steering commands, 2 s later</h2><img src="wm_actions.png" alt="World model frames after steering left, straight and right"></div>
+    <div class="card" style="margin-top:12px"><h2>Real video (odd rows) vs dreamed (even rows)</h2><img src="wm_rollout.png" alt="Real and dreamed frames side by side over 5 seconds"></div>
+    <div class="card" style="margin-top:12px"><h2>The planner driving inside the dream, 10 s, four starts</h2><img src="wm_closed_loop.gif" alt="Four dreamed drives steered by the planner"></div>
+    <div class="stats">
+      <div><b>31.2</b><span>dB PSNR one step (0.2 s) ahead; copying the last frame scores 29.4</span></div>
+      <div><b>23.6</b><span>dB PSNR after 5 s of dreaming; copying scores 22.5</span></div>
+      <div><b>91%</b><span>of dreams turn the way they are steered</span></div>
+      <div><b>14.9M</b><span>parameters in the dynamics model</span></div>
+    </div>
+  </section>
+
+  <section>
+    <h3>The hand-built pipeline, for comparison</h3>
+    <p class="note">The first version: segment the image, lift road pixels to the ground with the camera's height and the horizon, aim 20 m ahead. Its first release scaled all depth by one factor and steered badly at night (correlation 0.06 to 0.56); the depth model was right far away and wrong only near the hood. Flat-road geometry fixed the road model, but hand-built steering stayed inconsistent, which is why the planner above learns it instead.</p>
     <video id="drive" src="drive_hwy1.mp4" controls muted loop playsinline preload="metadata"></video>
     <div class="stats">
-      <div><b>88.2%</b><span>mean IoU, comma10k validation</span></div>
-      <div><b>278</b><span>frames/s, segmentation on a laptop (Core ML)</span></div>
-      <div><b>2.8x</b><span>depth-model scale error, found by fitting the road plane (camera at 3.44 m, really 1.22 m) and corrected</span></div>
-      <div><b>r = 0.58</b><span>correlation with the real steering wheel (best clip)</span></div>
+      <div><b>88.2%</b><span>mean IoU, road-scene segmentation (comma10k validation)</span></div>
+      <div><b>278</b><span>frames/s segmentation on a laptop (ONNX Runtime + Core ML)</span></div>
+      <div><b>0.06–0.56</b><span>steering correlation of the hand-built version on three night clips</span></div>
+      <div><b>1.22 m</b><span>camera height that flat-road geometry uses instead of learned depth</span></div>
     </div>
-    <p class="note">The depth model came out about 2.8 times too far on this camera; fitting a plane to the road and assuming the camera sits 1.22 m above it fixes the scale, and lane widths then measure 3.70 m. Research demo only: nothing here drives a car. <a href="https://github.com/rkparikh77/mini-autopilot">Code, training and evaluation on GitHub</a> · <a href="/">Rahil Parikh</a></p>
+    <p class="note">Research demo only: nothing here drives a car. Data: comma10k and comma2k19 (comma.ai, MIT). <a href="https://github.com/rkparikh77/mini-autopilot">Code, training and evaluation on GitHub</a> · <a href="/">Rahil Parikh</a></p>
   </section>
 </main>
 
@@ -144,7 +170,7 @@ async function show(meta) {
   $("frame").src = `scenes/${meta.name}.jpg`;
   $("pts").textContent = meta.points.toLocaleString();
   $("height").textContent = meta.camera_height_raw.toFixed(2) + " m";
-  $("scale").textContent = "×" + meta.scale.toFixed(2);
+  $("scale").textContent = meta.horizon_row.toFixed(0);
   $("lane").textContent = meta.lane_source === "none" ? "—" : (meta.lane_offset >= 0 ? "+" : "") + meta.lane_offset.toFixed(2) + " m";
   const buf = await (await fetch(`scenes/${meta.name}.bin`)).arrayBuffer(), n = meta.points;
   data = { n, xyz: new Float32Array(buf, 0, n * 3), rgb: new Uint8Array(buf, n * 12, n * 3), lab: new Uint8Array(buf, n * 15, n) };

@@ -63,7 +63,7 @@ def video(fr, top, out):
     for f, path in zip(fr, top):
         im = Image.fromarray(f).resize((640, 480), Image.BICUBIC)
         dr = ImageDraw.Draw(im)
-        pts = project(np.concatenate([[[2.5, 0.0]], path]))
+        pts = project(np.concatenate([[[2.5, 0.0]], path[:HORIZON_S.index(5.0) + 1]]))   # first 5 s: the far end bunches at the horizon
         if len(pts) > 1:
             dr.line(pts, fill=(212, 255, 58), width=5)
         p.stdin.write(np.asarray(im).tobytes())

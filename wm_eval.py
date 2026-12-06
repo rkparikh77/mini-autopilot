@@ -42,12 +42,13 @@ def psnr(a, b):
     return (10 * torch.log10(1 / ((a - b) ** 2).mean((-1, -2, -3)).clamp(min=1e-8))).mean().item()
 
 
-def shift(a, b, max_shift=20):
+def shift(a, b, max_shift=40):
     """Horizontal shift (pixels) that best aligns image b onto a, from column-mean brightness profiles."""
     pa, pb = a.mean((0, 1)), b.mean((0, 1))
     pa, pb = pa - pa.mean(), pb - pb.mean()
-    best = max(range(-max_shift, max_shift + 1), key=lambda s: float((pa[max_shift:-max_shift] * pb.roll(s)[max_shift:-max_shift]).sum()))
-    return best
+    # least squared difference, not the largest dot product: a dot product rewards sliding toward the bright side of any gradient
+    m = max_shift
+    return min(range(-m, m + 1), key=lambda s: float(((pa[m:-m] - pb.roll(s)[m:-m]) ** 2).mean()))
 
 
 def path_to_action(path_pts, speed, dt=0.2):
@@ -93,10 +94,11 @@ def main():
     res["psnr_5s"] = {"world_model": res["psnr_by_step"]["world_model"][-1], "copy_last_frame": res["psnr_by_step"]["copy_last_frame"][-1]}
     print(json.dumps({k: res[k] for k in ("one_step_psnr", "psnr_5s")}), flush=True)
 
-    # 3: action control. Same start, the real speed, yaw of -/0/+ 0.03 rad per 0.2 s (a firm lane-change-like turn)
+    # 3: action control. Same start, the real speed, yaw of -/0/+ 0.01 rad per 0.2 s (0.1 rad over 2 s: ~12 px of image shift each way,
+    # inside the shift search window; a stronger turn saturates it)
     ctrl = {}
     base = A[st].clone()
-    for name, yaw in (("left", -0.03), ("straight", 0.0), ("right", 0.03)):
+    for name, yaw in (("left", -0.01), ("straight", 0.0), ("right", 0.01)):
         a = base.clone(); a[:, 1] = yaw * a[:, 0] / 2; a[:, 2] = yaw
         ctrl[name] = to_rgb(ae, dream(model, ctx, ((a - A_mean) / A_std)[:, None].expand(-1, 10, -1).contiguous()))
     shifts = np.array([shift(ctrl["right"][i, -1], ctrl["left"][i, -1]) for i in range(len(st))])

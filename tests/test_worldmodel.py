@@ -33,3 +33,14 @@ def test_dynamics_and_sampler_shapes():
     v = m(torch.randn(2, 4, 15, 20), torch.rand(2), ctx, torch.randn(2, 3), torch.zeros(2))
     assert v.shape == (2, 4, 15, 20) and v.abs().max() == 0          # zero-initialised output layer
     assert sample(m, ctx, torch.zeros(2, 3), steps=2, seed=0).shape == (2, 4, 15, 20)
+
+
+def test_shift_recovers_known_offset_and_sign():
+    import torch
+    from wm_eval import shift
+    g = torch.Generator().manual_seed(0)
+    a = torch.rand(3, 120, 160, generator=g)
+    a = a + torch.linspace(0, 1, 160) ** 3                     # some column structure
+    # b is a moved 12 px right; aligning b onto a needs a roll of -12; 30 px must not saturate the window
+    assert shift(a, a.roll(12, -1)) == -12
+    assert shift(a, a.roll(-30, -1)) == 30

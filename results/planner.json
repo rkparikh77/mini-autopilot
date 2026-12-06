@@ -1,33 +1,242 @@
 {
   "val": {
     "planner": {
-      "lateral_err_2s_m": 1.0902057886123657,
-      "lateral_err_4s_m": 3.353602647781372,
-      "lateral_err_10s_m": 17.75485610961914,
-      "ade_m": 5.66571044921875,
-      "steer_corr_median": 0.31225891044445236,
-      "steer_corr_segments": 5
+      "lateral_err_2s_m": 0.37976330518722534,
+      "lateral_err_4s_m": 1.1450276374816895,
+      "lateral_err_10s_m": 5.8122406005859375,
+      "ade_m": 3.432182550430298,
+      "steer_corr_median": 0.8422379252139425,
+      "steer_corr_segments": 24
     },
     "straight": {
-      "lateral_err_2s_m": 2.209226369857788,
-      "lateral_err_4s_m": 5.7217488288879395,
-      "lateral_err_10s_m": 23.823820114135742,
-      "ade_m": 7.873919486999512
+      "lateral_err_2s_m": 1.6176172494888306,
+      "lateral_err_4s_m": 4.243244171142578,
+      "lateral_err_10s_m": 18.323410034179688,
+      "ade_m": 7.12033224105835
     }
   },
   "log": [
     {
       "epoch": 1,
-      "train_loss": 4.408412701463046,
-      "val_lateral_err_2s_m": 1.0902057886123657,
-      "val_lateral_err_4s_m": 3.353602647781372,
-      "val_lateral_err_10s_m": 17.75485610961914,
-      "val_ade_m": 5.66571044921875,
-      "val_steer_corr_median": 0.31225891044445236,
-      "val_steer_corr_segments": 5,
-      "minutes": 0.3369359850883484
+      "train_loss": 3.4195288979063285,
+      "val_lateral_err_2s_m": 0.9294556975364685,
+      "val_lateral_err_4s_m": 2.139292001724243,
+      "val_lateral_err_10s_m": 10.53055191040039,
+      "val_ade_m": 4.94418478012085,
+      "val_steer_corr_median": 0.5577426787792092,
+      "val_steer_corr_segments": 24,
+      "minutes": 3.0738370339075725
+    },
+    {
+      "epoch": 2,
+      "train_loss": 1.6013733435236464,
+      "val_lateral_err_2s_m": 0.549079418182373,
+      "val_lateral_err_4s_m": 1.6844990253448486,
+      "val_lateral_err_10s_m": 9.871744155883789,
+      "val_ade_m": 4.369094371795654,
+      "val_steer_corr_median": 0.7551358530780772,
+      "val_steer_corr_segments": 24,
+      "minutes": 6.264095588525136
+    },
+    {
+      "epoch": 3,
+      "train_loss": 1.3411708351803664,
+      "val_lateral_err_2s_m": 0.570615828037262,
+      "val_lateral_err_4s_m": 1.8202760219573975,
+      "val_lateral_err_10s_m": 10.300220489501953,
+      "val_ade_m": 4.394113063812256,
+      "val_steer_corr_median": 0.7402943576435559,
+      "val_steer_corr_segments": 24,
+      "minutes": 9.325299366315205
+    },
+    {
+      "epoch": 4,
+      "train_loss": 1.1902454442991888,
+      "val_lateral_err_2s_m": 0.4712250232696533,
+      "val_lateral_err_4s_m": 1.5055348873138428,
+      "val_lateral_err_10s_m": 7.739421844482422,
+      "val_ade_m": 3.834871292114258,
+      "val_steer_corr_median": 0.8168346149752028,
+      "val_steer_corr_segments": 24,
+      "minutes": 12.39832645257314
+    },
+    {
+      "epoch": 5,
+      "train_loss": 1.0981371585399873,
+      "val_lateral_err_2s_m": 0.49364781379699707,
+      "val_lateral_err_4s_m": 1.6090039014816284,
+      "val_lateral_err_10s_m": 8.703914642333984,
+      "val_ade_m": 4.115321636199951,
+      "val_steer_corr_median": 0.7869372175351887,
+      "val_steer_corr_segments": 24,
+      "minutes": 15.477602132161458
+    },
+    {
+      "epoch": 6,
+      "train_loss": 1.018157919044019,
+      "val_lateral_err_2s_m": 0.4730754792690277,
+      "val_lateral_err_4s_m": 1.5570597648620605,
+      "val_lateral_err_10s_m": 7.998004913330078,
+      "val_ade_m": 4.072850704193115,
+      "val_steer_corr_median": 0.7728258497849168,
+      "val_steer_corr_segments": 24,
+      "minutes": 18.56262008349101
+    },
+    {
+      "epoch": 7,
+      "train_loss": 0.9508299710463918,
+      "val_lateral_err_2s_m": 0.5021296739578247,
+      "val_lateral_err_4s_m": 1.6405922174453735,
+      "val_lateral_err_10s_m": 8.671825408935547,
+      "val_ade_m": 4.089106559753418,
+      "val_steer_corr_median": 0.7503406439984039,
+      "val_steer_corr_segments": 24,
+      "minutes": 21.654377134641013
+    },
+    {
+      "epoch": 8,
+      "train_loss": 0.8980497580644322,
+      "val_lateral_err_2s_m": 0.4484714865684509,
+      "val_lateral_err_4s_m": 1.4236042499542236,
+      "val_lateral_err_10s_m": 7.616406440734863,
+      "val_ade_m": 3.9808592796325684,
+      "val_steer_corr_median": 0.736156282167884,
+      "val_steer_corr_segments": 24,
+      "minutes": 24.75589193503062
+    },
+    {
+      "epoch": 9,
+      "train_loss": 0.8530585677567815,
+      "val_lateral_err_2s_m": 0.42361345887184143,
+      "val_lateral_err_4s_m": 1.3313350677490234,
+      "val_lateral_err_10s_m": 7.158565044403076,
+      "val_ade_m": 3.8324427604675293,
+      "val_steer_corr_median": 0.8172765470735184,
+      "val_steer_corr_segments": 24,
+      "minutes": 27.86698112090429
+    },
+    {
+      "epoch": 10,
+      "train_loss": 0.8126930361094713,
+      "val_lateral_err_2s_m": 0.4294220209121704,
+      "val_lateral_err_4s_m": 1.2173078060150146,
+      "val_lateral_err_10s_m": 6.471128940582275,
+      "val_ade_m": 3.566584825515747,
+      "val_steer_corr_median": 0.8191662682828211,
+      "val_steer_corr_segments": 24,
+      "minutes": 31.020313433806102
+    },
+    {
+      "epoch": 11,
+      "train_loss": 0.7755516366350336,
+      "val_lateral_err_2s_m": 0.398161917924881,
+      "val_lateral_err_4s_m": 1.230368971824646,
+      "val_lateral_err_10s_m": 6.443177700042725,
+      "val_ade_m": 3.551408529281616,
+      "val_steer_corr_median": 0.8377559244425743,
+      "val_steer_corr_segments": 24,
+      "minutes": 34.18113333384196
+    },
+    {
+      "epoch": 12,
+      "train_loss": 0.7432309611102353,
+      "val_lateral_err_2s_m": 0.4422212243080139,
+      "val_lateral_err_4s_m": 1.2556215524673462,
+      "val_lateral_err_10s_m": 6.288933753967285,
+      "val_ade_m": 3.6153268814086914,
+      "val_steer_corr_median": 0.8269595182935519,
+      "val_steer_corr_segments": 24,
+      "minutes": 37.29400175015132
+    },
+    {
+      "epoch": 13,
+      "train_loss": 0.7097026098333845,
+      "val_lateral_err_2s_m": 0.38470178842544556,
+      "val_lateral_err_4s_m": 1.2008687257766724,
+      "val_lateral_err_10s_m": 6.2898478507995605,
+      "val_ade_m": 3.530311346054077,
+      "val_steer_corr_median": 0.8283673617087077,
+      "val_steer_corr_segments": 24,
+      "minutes": 40.40618616739909
+    },
+    {
+      "epoch": 14,
+      "train_loss": 0.6835408448473799,
+      "val_lateral_err_2s_m": 0.3923701345920563,
+      "val_lateral_err_4s_m": 1.1932731866836548,
+      "val_lateral_err_10s_m": 6.156181812286377,
+      "val_ade_m": 3.521970510482788,
+      "val_steer_corr_median": 0.8386569122123702,
+      "val_steer_corr_segments": 24,
+      "minutes": 43.51896565357844
+    },
+    {
+      "epoch": 15,
+      "train_loss": 0.6585319646117974,
+      "val_lateral_err_2s_m": 0.3958611786365509,
+      "val_lateral_err_4s_m": 1.1974133253097534,
+      "val_lateral_err_10s_m": 5.999372482299805,
+      "val_ade_m": 3.489248752593994,
+      "val_steer_corr_median": 0.8433771513438337,
+      "val_steer_corr_segments": 24,
+      "minutes": 46.635710485776265
+    },
+    {
+      "epoch": 16,
+      "train_loss": 0.6425919692712095,
+      "val_lateral_err_2s_m": 0.38183659315109253,
+      "val_lateral_err_4s_m": 1.1493502855300903,
+      "val_lateral_err_10s_m": 5.879733085632324,
+      "val_ade_m": 3.437150716781616,
+      "val_steer_corr_median": 0.845278051359913,
+      "val_steer_corr_segments": 24,
+      "minutes": 49.76281603574753
+    },
+    {
+      "epoch": 17,
+      "train_loss": 0.6225663646400149,
+      "val_lateral_err_2s_m": 0.37976330518722534,
+      "val_lateral_err_4s_m": 1.1450276374816895,
+      "val_lateral_err_10s_m": 5.8122406005859375,
+      "val_ade_m": 3.432182550430298,
+      "val_steer_corr_median": 0.8422379252139425,
+      "val_steer_corr_segments": 24,
+      "minutes": 52.91241796811422
+    },
+    {
+      "epoch": 18,
+      "train_loss": 0.6128559505834608,
+      "val_lateral_err_2s_m": 0.388005793094635,
+      "val_lateral_err_4s_m": 1.1644227504730225,
+      "val_lateral_err_10s_m": 5.885569095611572,
+      "val_ade_m": 3.4476048946380615,
+      "val_steer_corr_median": 0.8474590871859928,
+      "val_steer_corr_segments": 24,
+      "minutes": 56.131819653511045
+    },
+    {
+      "epoch": 19,
+      "train_loss": 0.6065514390944037,
+      "val_lateral_err_2s_m": 0.3903357684612274,
+      "val_lateral_err_4s_m": 1.1631989479064941,
+      "val_lateral_err_10s_m": 5.834950923919678,
+      "val_ade_m": 3.4408907890319824,
+      "val_steer_corr_median": 0.8477068477546928,
+      "val_steer_corr_segments": 24,
+      "minutes": 59.452106885115306
+    },
+    {
+      "epoch": 20,
+      "train_loss": 0.6048097555413624,
+      "val_lateral_err_2s_m": 0.3852940797805786,
+      "val_lateral_err_4s_m": 1.1558607816696167,
+      "val_lateral_err_10s_m": 5.8080525398254395,
+      "val_ade_m": 3.4368844032287598,
+      "val_steer_corr_median": 0.8487362196685682,
+      "val_steer_corr_segments": 24,
+      "minutes": 62.768583003679915
     }
   ],
-  "train_segments": 19,
-  "val_segments": 5
+  "train_segments": 176,
+  "val_segments": 24
 }
