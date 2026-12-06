@@ -1,0 +1,17 @@
+{
+  "hwy0": {
+    "planner_corr": 0.9625529268661948,
+    "geometric_v1_corr": 0.2877436529880892,
+    "frames": 598
+  },
+  "hwy1": {
+    "planner_corr": 0.9416299550650468,
+    "geometric_v1_corr": 0.5631406365214173,
+    "frames": 599
+  },
+  "hwy2": {
+    "planner_corr": 0.8790464491956222,
+    "geometric_v1_corr": 0.06362991588599227,
+    "frames": 599
+  }
+}

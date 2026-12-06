@@ -53,6 +53,37 @@ def backproject(depth, max_depth=60.0, step=2):
     return pts[keep], keep, (v[keep], u[keep])
 
 
+def horizon_row(seg, depth, top_share=0.25):
+    """Image row of the horizon, from road pixels in the top quarter of the visible road.
+
+    Flat ground at camera height H gives z = f H / (v - v_h), so each road pixel votes v_h = v - f H / z.
+    Only far road rows vote: monocular depth is reasonable there but badly off near the hood at night.
+    """
+    h, w = seg.shape
+    f, _, _ = intrinsics(w, h)
+    v, u = np.nonzero((seg == 0) & (depth > 1.0))
+    if len(v) < 50:
+        return float("nan")
+    top, bottom = np.percentile(v, 1), v.max()
+    far = v <= top + top_share * (bottom - top)
+    return float(np.median(v[far] - f * CAMERA_HEIGHT / depth[v[far], u[far]]))
+
+
+def ipm_points(seg, v_h, step=2, max_dist=60.0, classes=(0, 1)):
+    """Inverse perspective mapping: road and lane pixels lifted onto flat ground from camera height alone.
+    Returns ground points (lateral x right, forward z, height 0) and their labels."""
+    h, w = seg.shape
+    f, cx, _ = intrinsics(w, h)
+    v, u = np.mgrid[0:h:step, 0:w:step]
+    lab = seg[v, u]
+    ok = np.isin(lab, classes) & (v > v_h + 1)
+    z = np.zeros(v.shape)
+    z[ok] = f * CAMERA_HEIGHT / (v[ok] - v_h)
+    ok &= z < max_dist
+    x = (u - cx) * z / f
+    return np.stack([x[ok], z[ok], np.zeros(ok.sum())], -1), lab[ok]
+
+
 def fit_ground(pts, iters=300, tol=0.08, seed=0):
     """RANSAC plane n.p + d = 0 through road points; returns unit normal pointing up and d (= camera height)."""
     rng = np.random.default_rng(seed)
@@ -115,20 +146,48 @@ def lane_center(ground_pts, labels, lookahead, band=2.0):
     return 0.0, "none"
 
 
+def path_curvature(ground_pts, labels, z_lo=6.0, z_hi=40.0, slab=2.0):
+    """Curvature of the road ahead from its shape: the median lateral position of road points in
+    2 m slabs, fitted with x = a + b z + c z^2, gives kappa = 2c. Unlike a lookahead point, a constant
+    sideways offset (road median in a neighbouring lane) does not change it."""
+    zs, xs = [], []
+    for z0 in np.arange(z_lo, z_hi, slab):
+        m = (ground_pts[:, 1] >= z0) & (ground_pts[:, 1] < z0 + slab) & (labels == 0)
+        if m.sum() >= 20:
+            zs.append(z0 + slab / 2); xs.append(np.median(ground_pts[m, 0]))
+    if len(zs) < 5:
+        return 0.0
+    return float(2 * np.polyfit(zs, xs, 2)[0])
+
+
 def pure_pursuit_curvature(y, lookahead):
     return 2.0 * y / lookahead ** 2
 
 
-def analyse(rgb, seg, depth, lookahead=20.0, correct_scale=True):
-    """Everything for one frame. rgb (H, W, 3), seg (H, W) class ids, depth (H, W) metres."""
+def analyse(rgb, seg, depth, lookahead=20.0, v_h=None):
+    """Everything for one frame. rgb (H, W, 3), seg (H, W) class ids, depth (H, W) metres.
+
+    Road and lane points come from flat-ground geometry (camera height + horizon row), not from
+    learned depth; learned depth is kept for everything off the road (cars, barriers). v_h is the
+    horizon row, ideally one value per clip; estimated from this frame when not given.
+    """
     pts, keep, (v, u) = backproject(depth)
     labels = seg[v, u]
-    road = pts[labels == 0]
-    n, height, inlier_share = fit_ground(road)
-    scale = CAMERA_HEIGHT / height if correct_scale else 1.0
-    pts = pts * scale
-    g = to_ground_frame(pts, n)
-    y, source = lane_center(g, labels, lookahead)
-    return {"points": pts, "ground": g, "labels": labels, "colors": rgb[v, u], "raw_camera_height": height,
-            "plane_inliers": inlier_share, "scale": scale, "bev": bev(g, labels),
-            "lane_offset": y, "lane_source": source, "curvature": pure_pursuit_curvature(y, lookahead)}
+    n, height, inlier_share = fit_ground(pts[labels == 0])          # diagnostic only: how wrong raw depth is
+    if v_h is None:
+        v_h = horizon_row(seg, depth)
+    g_road, l_road = ipm_points(seg, v_h)
+    off = ~np.isin(labels, (0, 1))
+    g_off = to_ground_frame(pts[off], n)
+    g = np.concatenate([g_road, g_off])
+    lab = np.concatenate([l_road, labels[off]])
+    y, source = lane_center(g_road, l_road, lookahead)
+    f, cx, _ = intrinsics(seg.shape[1], seg.shape[0])
+    road_cam = np.stack([g_road[:, 0], np.full(len(g_road), CAMERA_HEIGHT), g_road[:, 1]], -1)   # camera frame, y down
+    vr = (f * CAMERA_HEIGHT / g_road[:, 1] + v_h).round().astype(int).clip(0, seg.shape[0] - 1)
+    ur = (g_road[:, 0] * f / g_road[:, 1] + cx).round().astype(int).clip(0, seg.shape[1] - 1)
+    return {"points": np.concatenate([road_cam, pts[off]]), "ground": g, "labels": lab,
+            "colors": np.concatenate([rgb[vr, ur], rgb[v[off], u[off]]]), "raw_camera_height": height,
+            "plane_inliers": inlier_share, "horizon_row": v_h, "bev": bev(g, lab),
+            "lane_offset": y, "lane_source": source, "pursuit_curvature": pure_pursuit_curvature(y, lookahead),
+            "curvature": path_curvature(g_road, l_road)}

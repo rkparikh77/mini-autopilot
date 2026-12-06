@@ -7,3 +7,4 @@ matplotlib
 onnx
 onnxruntime
 pytest
+diffusers

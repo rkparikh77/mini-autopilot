@@ -137,7 +137,7 @@ def export_scenes(seg_model, depth, frames_rgb, names):
                 f.write(p.astype(np.float32).tobytes()); f.write(col.astype(np.uint8).tobytes()); f.write(lab.astype(np.uint8).tobytes())
             Image.fromarray(overlay(rgb, seg)).save(f"web/scenes/{name}.jpg", quality=85)
             meta.append({"name": name, "points": int(len(p)), "camera_height_raw": round(r["raw_camera_height"], 2),
-                         "scale": round(r["scale"], 3), "lane_offset": round(r["lane_offset"], 2), "lane_source": r["lane_source"]})
+                         "horizon_row": round(r["horizon_row"], 1), "lane_offset": round(r["lane_offset"], 2), "lane_source": r["lane_source"]})
     json.dump(meta, open("web/scenes.json", "w"), indent=1)
     return meta
 

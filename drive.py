@@ -19,7 +19,7 @@ import subprocess
 import numpy as np
 import torch
 
-from scene3d import Depth, analyse
+from scene3d import Depth, analyse, horizon_row
 from train_seg import build, dev, to_input
 
 W, H, FPS = 512, 384, 5
@@ -56,9 +56,11 @@ def run_segment(d, seg_model, depth):
     rgb = rgb[: len(t)]
     segs = np.concatenate([seg_model(to_input(torch.from_numpy(rgb[i:i + 16].copy()).to(dev))).argmax(1).cpu().numpy()
                            for i in range(0, len(rgb), 16)]).astype(np.uint8)
+    depths = [depth(x) for x in rgb]
+    v_h = float(np.nanmedian([horizon_row(s_, d_) for s_, d_ in zip(segs, depths)]))   # the camera is fixed: one horizon per clip
     rows = []
     for i in range(len(rgb)):
-        r = analyse(rgb[i], segs[i], depth(rgb[i]))
+        r = analyse(rgb[i], segs[i], depths[i], v_h=v_h)
         rows.append((r["curvature"], r["raw_camera_height"], r["lane_source"] == "lanes", r))
     curv = np.array([c for c, _, _, _ in rows])
     steer = np.interp(t, log["steer_t"], log["steer"])
