@@ -61,7 +61,7 @@
 <main>
   <div class="kick">Segmentation · 3D lifting · end-to-end planner · learned world model</div>
   <h1>One camera.<br><span>A 3D road.</span></h1>
-  <p class="lede">Each scene below comes from <b>a single dashcam frame</b>. A segmentation model labels every pixel as road, lane line, car or other; a depth model estimates how far away each pixel is; and the known camera geometry lifts them into a labelled 3D point cloud. Drag to orbit, scroll to zoom.</p>
+  <p class="lede">Each scene below comes from <b>a single dashcam frame</b>. A segmentation model labels every pixel as road, lane line, car or other; road pixels are placed by flat-road geometry (camera height and horizon), everything else by a depth model, giving a labelled 3D point cloud. Further down: a learned planner and a world model that dreams the road ahead. Drag to orbit, scroll to zoom.</p>
 
   <div class="tabs" id="tabs" role="group" aria-label="Scene"></div>
   <div class="hud">
