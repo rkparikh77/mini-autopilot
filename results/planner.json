@@ -1,0 +1,33 @@
+{
+  "val": {
+    "planner": {
+      "lateral_err_2s_m": 1.0902057886123657,
+      "lateral_err_4s_m": 3.353602647781372,
+      "lateral_err_10s_m": 17.75485610961914,
+      "ade_m": 5.66571044921875,
+      "steer_corr_median": 0.31225891044445236,
+      "steer_corr_segments": 5
+    },
+    "straight": {
+      "lateral_err_2s_m": 2.209226369857788,
+      "lateral_err_4s_m": 5.7217488288879395,
+      "lateral_err_10s_m": 23.823820114135742,
+      "ade_m": 7.873919486999512
+    }
+  },
+  "log": [
+    {
+      "epoch": 1,
+      "train_loss": 4.408412701463046,
+      "val_lateral_err_2s_m": 1.0902057886123657,
+      "val_lateral_err_4s_m": 3.353602647781372,
+      "val_lateral_err_10s_m": 17.75485610961914,
+      "val_ade_m": 5.66571044921875,
+      "val_steer_corr_median": 0.31225891044445236,
+      "val_steer_corr_segments": 5,
+      "minutes": 0.3369359850883484
+    }
+  ],
+  "train_segments": 19,
+  "val_segments": 5
+}
