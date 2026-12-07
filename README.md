@@ -1,4 +1,6 @@
-# mini-autopilot
+# mini-autopilot: End-to-End Autonomous Driving with a Generative World Model
+
+**Vision-only self-driving stack in PyTorch: an end-to-end multimodal trajectory planner and an action-conditioned flow-matching world model for closed-loop neural simulation, trained on real highway driving (comma2k19).**
 
 A camera-only driving stack in three layers, each checked against what real drivers did on real highways:
 
@@ -7,6 +9,14 @@ A camera-only driving stack in three layers, each checked against what real driv
 3. **Hand-built perception**: road segmentation lifted to a labelled 3D scene and a bird's-eye map, kept as the baseline the learned planner is measured against.
 
 **[See it in your browser](https://rkparikh77.github.io/mini-autopilot/)**: the planner on a night drive it never saw, world-model dreams, and 3D scenes you can orbit.
+
+## Highlights
+
+- **End-to-end planning (imitation learning):** ResNet-18 policy predicts 5 trajectory hypotheses over a 10 s horizon with a winner-takes-all (multi-hypothesis) loss; 0.38 m lateral error at 2 s vs 1.62 m for a constant-heading baseline, and 0.84 median correlation with the real CAN steering on 15 held-out drives.
+- **Generative world model:** a 14.9M-parameter U-Net trained with conditional flow matching (rectified flow) in TAESD latent space, with FiLM action conditioning (DIAMOND-style); beats a copy-last-frame baseline one step ahead (31.2 vs 29.4 dB PSNR) and after a 5 s autoregressive rollout (23.6 vs 22.5 dB); 91% of rollouts follow the steering command.
+- **Closed-loop evaluation:** the planner drives inside the learned neural simulator from generated frames only.
+- **3D perception:** semantic segmentation (88.2% mIoU) lifted to labelled point clouds and a bird's-eye view (BEV) with inverse perspective mapping and monocular metric depth (Depth Anything V2); 278 FPS with ONNX Runtime + Core ML.
+- **Evaluation rigor:** splits held out by drive, leakage audited, every bug root-caused with a regression test.
 
 ## End-to-end planner
 
@@ -56,7 +66,6 @@ Closed loop: the planner drives inside the dream for 10 s, seeing only generated
 The design follows what Tesla has described publicly (Ashok Elluswamy, ICCV 2025): one end-to-end network from cameras to driving, and a learned world simulator to test it closed-loop. This is a laptop-scale study of those two ideas, not a reproduction of any Tesla system.
 
 ## Hand-built perception (v1)
-
 
 **Segmentation** (U-Net, ResNet-34 encoder pretrained on ImageNet, 6 epochs on comma10k): **88.2% mean IoU** on the 977-image validation split.
 
