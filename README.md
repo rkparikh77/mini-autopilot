@@ -13,7 +13,7 @@ A camera-only driving stack in three layers, each checked against what real driv
 ## Highlights
 
 - **End-to-end planning (imitation learning):** ResNet-18 policy predicts 5 trajectory hypotheses over a 10 s horizon with a winner-takes-all (multi-hypothesis) loss; 0.38 m lateral error at 2 s vs 1.62 m for a constant-heading baseline, and 0.84 median correlation with the real CAN steering on 15 held-out drives.
-- **Generative world model:** a 14.9M-parameter U-Net trained with conditional flow matching (rectified flow) in TAESD latent space, with FiLM action conditioning (DIAMOND-style); beats a copy-last-frame baseline one step ahead (31.2 vs 29.4 dB PSNR) and after a 5 s autoregressive rollout (23.6 vs 22.5 dB); 91% of rollouts follow the steering command.
+- **Generative world model:** a 14.9M-parameter U-Net trained with conditional flow matching (rectified flow) in TAESD latent space, with FiLM action conditioning (DIAMOND-style); scored against real camera frames with [wm-bench](https://github.com/rkparikh77/wm-bench) on held-out drives, it beats a copy-last-frame baseline at 1 s (+1.66 dB) and 5 s (+1.01 dB) and ties it one step ahead; 91% of counterfactual steering pairs come out in the commanded order.
 - **Closed-loop evaluation:** the planner drives inside the learned neural simulator from generated frames only.
 - **3D perception:** semantic segmentation (88.2% mIoU) lifted to labelled point clouds and a bird's-eye view (BEV) with inverse perspective mapping and monocular metric depth (Depth Anything V2); 278 FPS with ONNX Runtime + Core ML.
 - **Evaluation rigor:** splits held out by drive, leakage audited, every bug root-caused with a regression test.
@@ -46,15 +46,27 @@ On the three night clips the hand-built pipeline was scored on (curvature from t
 
 `worldmodel.py`, evaluated by `wm_eval.py` on the held-out drives.
 
-- **Latent space**: frames are compressed 58x by TAESD (a distilled Stable Diffusion autoencoder, 32.9 dB reconstruction PSNR here) into 4x15x20 latents; the dynamics model never touches pixels.
+- **Latent space**: frames are compressed 58x by TAESD (a distilled Stable Diffusion autoencoder; about 31 dB reconstruction PSNR on held-out frames, measured by wm-bench) into 4x15x20 latents; the dynamics model never touches pixels.
 - **Dynamics**: a 14.9M-parameter U-Net with self-attention denoises the next latent. The 4 context latents (0.8 s) are stacked as input channels; the action (forward, sideways, yaw over the next 0.2 s) and the flow time enter through FiLM, as in DIAMOND (Alonso et al., 2024).
 - **Objective**: conditional flow matching (rectified flow), 8 Euler steps to sample.
 - **Long dreams**: context latents are noised during training at a level the model is told, so it learns to repair its own small errors; 10% of actions are hidden so it also learns an unconditional prior; EMA weights.
 
+Scored in the autoencoder's own picture space (`wm_eval.py`: the target and the copy-last baseline are both passed through TAESD, so the autoencoder's error cancels and only the dynamics model is measured):
+
 | | World model | Copy the last frame |
 |---|---|---|
-| PSNR one step (0.2 s) ahead | **31.2 dB** | 29.4 dB |
-| PSNR after 5 s of dreaming | **23.6 dB** | 22.5 dB |
+| PSNR one step (0.2 s) ahead, TAESD-decoded target | **31.2 dB** | 29.4 dB |
+| PSNR after 5 s of dreaming, TAESD-decoded target | **23.6 dB** | 22.5 dB |
+
+Scored against the real camera frames ([wm-bench](https://github.com/rkparikh77/wm-bench), 64 episodes from the 15 held-out drives, 95% intervals resampling drives):
+
+| Horizon | World model vs copying the last real frame | vs a blurred last frame |
+|---|---|---|
+| 0.2 s | +0.20 dB [-0.50, +0.81]: a tie | -0.11 dB [-0.78, +0.41] |
+| 1 s | **+1.66 dB** [+0.80, +2.41] | +0.86 dB [-0.08, +1.66] |
+| 5 s | **+1.01 dB** [+0.16, +2.09] | +0.28 dB [-0.65, +1.38] |
+
+So the dynamics model predicts the next latent better than repeating the current one, but as a predictor of the real next frame the whole system only pulls ahead of copy-last from about 1 s, and it does not clearly beat a blurred last frame: the autoencoder round trip alone reaches only about 31 dB. In `results/wm_psnr.png` the axis label "vs the real video" means the TAESD-decoded real video.
 
 Action control: from the same start, dreams steered left and right for 2 s should shift the scene opposite ways. Steered 0.1 rad left vs right over 2 s, **91%** of 64 held-out starts turn the commanded way (median 9.5 px of image shift between the two).
 
